@@ -3,6 +3,8 @@ import argparse
 from google import genai
 from google.genai import types
 from dotenv import load_dotenv
+from prompts import system_prompt
+from call_function import available_functions, call_function
 
 
 def main():
@@ -25,6 +27,9 @@ def generate_content(client, messages, args):
     response = client.models.generate_content(
         model="gemini-2.5-flash",
         contents=messages,
+        config=types.GenerateContentConfig(
+            tools=[available_functions], system_instruction=system_prompt
+        ),
     )
 
     if args.verbose:
@@ -33,10 +38,26 @@ def generate_content(client, messages, args):
             print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
             print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
 
-    if not response.text:
-        raise RuntimeError("Failed API request: empty response")
+    if response.text is not None:
+        print(f"Response: {response.text}")
+    if response.function_calls is not None:
+        for call in response.function_calls:
+            function_call_result = call_function(call, args.verbose)
 
-    print(f"Response: {response.text}")
+            if function_call_result.parts is None:
+                raise Exception("Parts is empty")
+
+            if function_call_result.parts[0].function_response is None:
+                raise Exception("Function response None in parts")
+
+            if function_call_result.parts[0].function_response.response is None:
+                raise Exception("Function response is None")
+
+            function_result_list = []
+            function_result_list.append(function_call_result.parts[0])
+
+            if args.verbose:
+                print(f"-> {function_call_result.parts[0].function_response.response}")
 
 
 if __name__ == "__main__":
