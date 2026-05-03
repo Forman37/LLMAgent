@@ -20,7 +20,23 @@ def main():
 
     messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
 
-    generate_content(client, messages, args)
+    function_responses = []
+    for _ in range(20):
+        response, function_result = generate_content(client, messages, args)
+
+        if response.text is not None:
+            print(f"Final Response: {response.text}")
+            return
+
+        for candidate in response.candidates:
+            messages.append(candidate.content)
+
+        function_responses.append(function_result)
+
+        messages.append(types.Content(role="user", parts=function_responses))
+
+    print("Maximum iterations reached")
+    return 1
 
 
 def generate_content(client, messages, args):
@@ -38,8 +54,7 @@ def generate_content(client, messages, args):
             print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
             print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
 
-    if response.text is not None:
-        print(f"Response: {response.text}")
+    function_result = None
     if response.function_calls is not None:
         for call in response.function_calls:
             function_call_result = call_function(call, args.verbose)
@@ -53,11 +68,11 @@ def generate_content(client, messages, args):
             if function_call_result.parts[0].function_response.response is None:
                 raise Exception("Function response is None")
 
-            function_result_list = []
-            function_result_list.append(function_call_result.parts[0])
+            function_result = function_call_result.parts[0]
 
             if args.verbose:
                 print(f"-> {function_call_result.parts[0].function_response.response}")
+    return response, function_result
 
 
 if __name__ == "__main__":

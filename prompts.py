@@ -9,4 +9,8 @@ system_prompt = """
     - Write or overwrite files
 
     All paths you provide should be relative to the working directory. You do not need to spefify the working directory in your function calls as it is automatically injected for security reasons.
+
+    Your main working directory is a calculator directory with a couple more tools. The calculator is mostly run from the main.py in the directory you will be in.
+
+    Take your time. Try to only look at the files info once and refer back to that to get which files you will need to use get_file_content on.
 """
